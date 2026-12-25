@@ -3,405 +3,587 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>[ 3-3 : 저장되었습니다 ]</title>
+  <title>2026 3-3 - 게시물</title>
+  
+  <!-- Firebase SDK (v8) -->
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+  
+  <!-- 이미지 압축 라이브러리 (용량 무료 유지용) -->
+  <script src="https://cdn.jsdelivr.net/npm/browser-image-compression@2.0.2/dist/browser-image-compression.mjs" type="module"></script>
+
   <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
-      background-color: #f5f6f8;
-      color: #333;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      min-height: 100vh;
-      padding: 20px 15px;
+      background-color: #fafafa; color: #262626;
+      display: flex; flex-direction: column; align-items: center;
+      padding: 15px 10px; min-height: 100vh;
     }
 
-    /* --- 1. 비밀번호 게이트 화면 --- */
+    /* 로그인 모달 */
     #login-overlay {
-      position: fixed;
-      top: 0; left: 0; width: 100%; height: 100%;
-      background: rgba(255, 255, 255, 0.95);
-      backdrop-filter: blur(8px);
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      z-index: 9999;
-      padding: 20px;
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(8px);
+      display: flex; justify-content: center; align-items: center;
+      z-index: 9999; padding: 20px;
     }
     .login-box {
-      background: #fff;
-      padding: 30px 25px;
-      border-radius: 20px;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.1);
-      text-align: center;
-      max-width: 360px;
-      width: 100%;
+      background: #fff; padding: 30px 25px; border-radius: 20px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.08); border: 1px solid #eee;
+      text-align: center; max-width: 360px; width: 100%;
     }
-    .login-box h2 {
-      font-size: 1.4rem;
-      margin-bottom: 10px;
-      color: #222;
-    }
-    .login-box p {
-      font-size: 0.85rem;
-      color: #666;
-      margin-bottom: 20px;
-      line-height: 1.4;
-    }
+    .login-box h2 { font-size: 1.4rem; margin-bottom: 8px; color: #222; }
+    .login-box p { font-size: 0.85rem; color: #666; margin-bottom: 20px; line-height: 1.4; }
     .login-box input {
-      width: 100%;
-      padding: 12px 15px;
-      border: 1px solid #ddd;
-      border-radius: 10px;
-      font-size: 1rem;
-      text-align: center;
-      margin-bottom: 12px;
-      outline: none;
-      transition: border 0.2s;
-    }
-    .login-box input:focus {
-      border-color: #4A90E2;
+      width: 100%; padding: 12px 15px; border: 1px solid #ddd;
+      border-radius: 10px; font-size: 1rem; text-align: center;
+      margin-bottom: 12px; outline: none;
     }
     .login-box button {
-      width: 100%;
-      padding: 12px;
-      background: #4A90E2;
-      color: white;
-      border: none;
-      border-radius: 10px;
-      font-size: 1rem;
-      font-weight: bold;
-      cursor: pointer;
-    }
-    .login-box button:hover {
-      background: #357ABD;
-    }
-    #error-msg {
-      color: #e74c3c;
-      font-size: 0.8rem;
-      margin-top: 10px;
-      display: none;
+      width: 100%; padding: 12px; background: #0095f6; color: white;
+      border: none; border-radius: 10px; font-size: 1rem; font-weight: bold; cursor: pointer;
     }
 
-    /* --- 메인 컨텐츠 영역 --- */
+    /* 메인 컨테이너 */
     .container {
-      width: 100%;
-      max-width: 680px;
-      display: none;
-      animation: fadeIn 0.5s ease-in-out forwards;
+      width: 100%; max-width: 500px; display: none;
+      animation: fadeIn 0.4s ease-in-out forwards;
     }
     @keyframes fadeIn {
       from { opacity: 0; transform: translateY(10px); }
       to { opacity: 1; transform: translateY(0); }
     }
 
-    header {
-      text-align: center;
-      margin-bottom: 25px;
-    }
-    header h1 {
-      font-size: 1.8rem;
-      color: #111;
-      margin-bottom: 6px;
-    }
-    header p {
-      font-size: 0.9rem;
-      color: #777;
-    }
+    header { text-align: center; margin-bottom: 15px; }
+    header h1 { font-size: 1.5rem; color: #111; }
+    .user-badge { font-size: 0.85rem; color: #0095f6; font-weight: bold; margin-top: 2px; display: flex; justify-content: center; align-items: center; gap: 8px; }
+    .change-name-btn { background: none; border: 1px solid #0095f6; color: #0095f6; font-size: 0.7rem; padding: 2px 6px; border-radius: 4px; cursor: pointer; }
 
-    .card {
-      background: #ffffff;
-      border-radius: 18px;
-      box-shadow: 0 8px 20px rgba(0,0,0,0.04);
-      padding: 20px;
-      margin-bottom: 25px;
-    }
-    .card-title {
-      font-size: 1.1rem;
-      font-weight: bold;
-      margin-bottom: 15px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
+    /* 검색 및 필터 */
+    .search-filter-bar { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+    .hashtag-search-box { display: flex; gap: 6px; }
+    .hashtag-search-box input { flex: 1; border: 1px solid #dbdbdb; border-radius: 18px; padding: 6px 12px; font-size: 0.82rem; outline: none; }
+    .hashtag-search-box button { background: #0095f6; border: none; color: white; padding: 6px 12px; border-radius: 18px; font-size: 0.78rem; font-weight: bold; cursor: pointer; }
+    .hashtag-reset-btn { background: #8e8e8e !important; }
+    .sort-filter-bar { display: flex; justify-content: flex-end; gap: 6px; }
+    .sort-btn { background: #fff; border: 1px solid #dbdbdb; padding: 5px 10px; border-radius: 16px; font-size: 0.75rem; color: #666; cursor: pointer; font-weight: 600; }
+    .sort-btn.active { background: #262626; color: #fff; border-color: #262626; }
 
-    /* --- 2. 비디오 플레이어 --- */
-    .video-wrapper {
-      position: relative;
-      width: 100%;
-      border-radius: 12px;
-      overflow: hidden;
-      background-color: #000;
-    }
-    video {
-      width: 100%;
-      height: auto;
-      display: block;
-    }
+    /* 게시물 작성 */
+    .create-post-card { background: #fff; border: 1px solid #dbdbdb; border-radius: 12px; padding: 15px; margin-bottom: 15px; }
+    .create-post-card textarea { width: 100%; border: 1px solid #efefef; border-radius: 8px; padding: 10px; font-size: 0.9rem; resize: none; outline: none; margin-bottom: 10px; }
 
-    /* --- 3. 사진 갤러리 슬라이드 --- */
-    .gallery-container {
-      display: flex;
-      gap: 12px;
-      overflow-x: auto;
-      scroll-snap-type: x mandatory;
-      padding-bottom: 10px;
-    }
-    .gallery-container::-webkit-scrollbar {
-      height: 6px;
-    }
-    .gallery-container::-webkit-scrollbar-thumb {
-      background: #ccc;
-      border-radius: 10px;
-    }
-    .gallery-item {
-      flex: 0 0 80%;
-      scroll-snap-align: center;
-      border-radius: 12px;
-      overflow: hidden;
-      background: #eee;
-      aspect-ratio: 4 / 3;
-    }
-    .gallery-item img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
+    .preview-container { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 10px; }
+    .preview-container:empty { display: none; }
+    .preview-item { position: relative; width: 70px; height: 70px; flex-shrink: 0; border-radius: 8px; overflow: hidden; border: 1px solid #ddd; background: #000; }
+    .preview-item img, .preview-item video { width: 100%; height: 100%; object-fit: cover; }
+    .preview-remove-btn { position: absolute; top: 2px; right: 2px; background: rgba(0,0,0,0.7); color: #fff; border: none; border-radius: 50%; width: 18px; height: 18px; font-size: 11px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
 
-    /* --- 4. 댓글/방명록 --- */
-    .comment-form {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      margin-bottom: 20px;
-    }
-    .comment-inputs {
-      display: flex;
-      gap: 10px;
-    }
-    .comment-inputs input {
-      flex: 1;
-      padding: 10px;
-      border: 1px solid #ddd;
-      border-radius: 8px;
-      font-size: 0.9rem;
-      outline: none;
-    }
-    .comment-form textarea {
-      width: 100%;
-      padding: 10px;
-      border: 1px solid #ddd;
-      border-radius: 8px;
-      font-size: 0.9rem;
-      resize: none;
-      height: 60px;
-      outline: none;
-    }
-    .comment-form button {
-      align-self: flex-end;
-      padding: 8px 18px;
-      background: #333;
-      color: white;
-      border: none;
-      border-radius: 8px;
-      font-size: 0.85rem;
-      cursor: pointer;
-    }
-    .comment-list {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .comment-item {
-      background: #f8f9fa;
-      padding: 12px 15px;
-      border-radius: 10px;
-      font-size: 0.88rem;
-    }
-    .comment-header {
-      display: flex;
-      justify-content: space-between;
-      margin-bottom: 4px;
-    }
-    .comment-author {
-      font-weight: bold;
-      color: #333;
-    }
-    .comment-date {
-      font-size: 0.75rem;
-      color: #999;
-    }
-    .comment-text {
-      color: #555;
-      line-height: 1.4;
-    }
+    .post-btn-group { display: flex; justify-content: space-between; align-items: center; }
+    .upload-label { background: #efefef; padding: 7px 12px; border-radius: 6px; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+    .submit-post-btn { background: #0095f6; color: white; border: none; padding: 7px 16px; border-radius: 6px; font-size: 0.8rem; font-weight: bold; cursor: pointer; }
 
-    footer {
-      text-align: center;
-      font-size: 0.8rem;
-      color: #aaa;
-      margin-top: 10px;
-      margin-bottom: 30px;
-    }
+    /* 게시물 카드 */
+    .post-card { background: #fff; border: 1px solid #dbdbdb; border-radius: 12px; margin-bottom: 20px; overflow: hidden; }
+    .post-header { display: flex; justify-content: space-between; align-items: center; padding: 12px 15px; }
+    .post-author { font-weight: bold; font-size: 0.95rem; color: #111; }
+    .post-time { font-size: 0.75rem; color: #8e8e8e; }
+
+    .media-slider { position: relative; width: 100%; aspect-ratio: 1 / 1; background: #000; overflow: hidden; display: flex; align-items: center; }
+    .media-item { width: 100%; height: 100%; object-fit: contain; display: none; }
+    .media-item.active { display: block; }
+    .slide-btn { position: absolute; top: 50%; transform: translateY(-50%); background: rgba(0,0,0,0.5); color: #fff; border: none; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; font-weight: bold; display: flex; align-items: center; justify-content: center; z-index: 2; }
+    .slide-btn.prev { left: 8px; }
+    .slide-btn.next { right: 8px; }
+    .slide-counter { position: absolute; top: 10px; right: 10px; background: rgba(0,0,0,0.6); color: #fff; padding: 3px 8px; border-radius: 12px; font-size: 0.7rem; font-weight: bold; }
+    .download-btn { position: absolute; bottom: 10px; right: 10px; background: rgba(0,0,0,0.65); color: #fff; border: none; padding: 4px 10px; border-radius: 12px; font-size: 0.75rem; font-weight: bold; cursor: pointer; z-index: 3; text-decoration: none; display: flex; align-items: center; gap: 4px; }
+
+    .post-caption { padding: 12px 15px 6px; font-size: 0.9rem; line-height: 1.45; white-space: pre-wrap; color: #262626; }
+    .hashtag-link { color: #0095f6; font-weight: bold; cursor: pointer; text-decoration: none; }
+    .post-footer { padding: 6px 15px 12px; }
+    .post-actions { display: flex; align-items: center; gap: 8px; }
+    .like-btn { background: none; border: none; font-size: 1.2rem; cursor: pointer; }
+    .like-count { font-size: 0.85rem; font-weight: bold; }
+
+    /* 댓글 */
+    .comments-section { border-top: 1px solid #efefef; padding: 12px 15px; background: #fafafa; }
+    .comment-item { margin-bottom: 8px; font-size: 0.83rem; }
+    .comment-main { display: flex; justify-content: space-between; align-items: flex-start; }
+    .comment-author { font-weight: bold; margin-right: 5px; }
+    .action-btn { background: none; border: none; color: #8e8e8e; font-size: 0.72rem; cursor: pointer; margin-left: 6px; }
+    .action-btn.liked { color: #ed4956; font-weight: bold; }
+    .action-btn.del-btn { color: #ff6b6b; }
+    .replies-list { margin-left: 18px; margin-top: 6px; border-left: 2px solid #e0e0e0; padding-left: 8px; }
+
+    .comment-input-box { display: flex; gap: 6px; margin-top: 10px; }
+    .comment-input-box input { flex: 1; border: 1px solid #dbdbdb; border-radius: 18px; padding: 6px 12px; font-size: 0.82rem; outline: none; }
+    .comment-input-box button { background: none; border: none; color: #0095f6; font-weight: bold; font-size: 0.82rem; cursor: pointer; }
+
+    footer { text-align: center; font-size: 0.75rem; color: #8e8e8e; margin: 20px 0; }
   </style>
 </head>
 <body>
 
   <div id="login-overlay">
     <div class="login-box">
-      <h2>🔒 우리반 입장 비밀번호</h2>
-      <p>책자 마지막 장에 표기된<br>우리반 전용 비밀번호를 입력해주세요.</p>
-      <input type="password" id="password-input" placeholder="비밀번호 입력">
-      <button onclick="checkPassword()">입장하기</button>
-      <div id="error-msg">비밀번호가 올바르지 않습니다. 다시 확인해 주세요!</div>
+      <h2>3학년 3반 공간</h2>
+      <p>본인의 <strong>이름</strong>을 입력하고 입장하세요.<br>(닉네임이 설정됩니다)</p>
+      <input type="text" id="username-input" placeholder="이름 입력 (예: 홍길동)" onkeyup="if(event.keyCode===13) login()">
+      <button onclick="login()">입장하기</button>
     </div>
   </div>
 
   <div class="container" id="main-content">
-    
     <header>
-      <h1> [ 3-3 : 저장되었습니다 ]</h1>
-      <p>우리들의 이야기가 담긴 공간에 오신 것을 환영합니다!</p>
+      <h1>2026 3-3</h1>
+      <div class="user-badge">
+        <span id="user-badge-text"></span>
+        <button class="change-name-btn" onclick="changeNickname()">닉네임 수정</button>
+      </div>
     </header>
 
-    <div class="card">
-      <div class="card-title">🎬 학급 추억 영상</div>
-      <div class="video-wrapper">
-        <video controls poster="thumbnail.jpg">
-          <source src="1.mp4" type="video/mp4">
-          브라우저가 비디오 재생을 지원하지 않습니다.
-        </video>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-title">📸 우리가 함께였던 순간들</div>
-      <div class="gallery-container">
-        <div class="gallery-item"><img src="1.jpg" alt="추억 사진 1"></div>
-        <div class="gallery-item"><img src="2.jpg" alt="추억 사진 2"></div>
-        <div class="gallery-item"><img src="photo3.jpg" alt="추억 사진 3"></div>
-        <div class="gallery-item"><img src="photo4.jpg" alt="추억 사진 4"></div>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-title">💬 댓글/방명록</div>
-      
-      <div class="comment-form">
-        <div class="comment-inputs">
-          <input type="text" id="author-name" placeholder="이름을 적어주세요!>
+    <!-- 게시물 피드 -->
+    <div id="feed-page">
+      <div class="search-filter-bar">
+        <div class="hashtag-search-box">
+          <input type="text" id="hashtag-search-input" placeholder="해시태그 검색 (예: 체육대회)" onkeyup="if(event.keyCode===13) filterPostsByTag()">
+          <button onclick="filterPostsByTag()">검색</button>
+          <button class="hashtag-reset-btn" onclick="resetHashtagFilter()">초기화</button>
         </div>
-        <textarea id="comment-text" placeholder="친구들과 선생님께 남기고 싶은 한마디를 적어주세요!"></textarea>
-        <button onclick="addComment()">등록하기</button>
+        <div class="sort-filter-bar">
+          <button class="sort-btn active" id="sort-recent" onclick="setPostSort('recent')">최신순</button>
+          <button class="sort-btn" id="sort-popular" onclick="setPostSort('popular')">인기순 (❤️)</button>
+          <button class="sort-btn" id="sort-oldest" onclick="setPostSort('oldest')">오래된순</button>
+        </div>
       </div>
 
-      <div class="comment-list" id="comment-list"></div>
+      <div class="create-post-card">
+        <textarea id="post-caption-input" rows="2" placeholder="문구 입력... (예: 오늘 신나는 #체육대회 사진!)"></textarea>
+        <div class="preview-container" id="media-preview-container"></div>
+        <div class="post-btn-group">
+          <label class="upload-label" for="post-files">📷 사진/동영상 선택</label>
+          <input type="file" id="post-files" accept="image/*,video/*" multiple style="display:none;" onchange="handleFileSelect(event)">
+          <button class="submit-post-btn" id="post-submit-btn" onclick="uploadPost()">게시</button>
+        </div>
+      </div>
+
+      <div id="feed-container">
+        <div style="text-align:center; color:#8e8e8e; padding:30px 0;">게시물을 불러오는 중...</div>
+      </div>
     </div>
 
     <footer>
-      &copy; 2026 우리반 학급 책자 프로젝트 | All rights reserved.
+      &copy; 2026 우리반 학급 피드 프로젝트
     </footer>
-
   </div>
 
+  <script type="module">
+    import imageCompression from 'https://cdn.jsdelivr.net/npm/browser-image-compression@2.0.2/+esm';
+    window.imageCompression = imageCompression;
+  </script>
+
   <script>
-    // === 비밀번호 설정 ===
-    const VALID_PASSWORDS = ['2026']; 
+    // === Firebase 설정 ===
+    const firebaseConfig = {
+      apiKey: "AIzaSyBrNNBm45P7dIqwt_aZZG6foP-oQh3SAFM",
+      authDomain: "class33-4b6db.firebaseapp.com",
+      databaseURL: "https://class33-4b6db-default-rtdb.firebaseio.com",
+      projectId: "class33-4b6db",
+      storageBucket: "class33-4b6db.firebasestorage.app",
+      messagingSenderId: "793028948713",
+      appId: "1:793028948713:web:05e710fb766b76f6f87678",
+      measurementId: "G-DXHKVSJRXJ"
+    };
 
-    function checkPassword() {
-      const input = document.getElementById('password-input').value.trim();
-      const errorMsg = document.getElementById('error-msg');
-      const overlay = document.getElementById('login-overlay');
-      const mainContent = document.getElementById('main-content');
+    if (!firebase.apps.length) {
+      firebase.initializeApp(firebaseConfig);
+    }
+    const db = firebase.database();
+    const ADMIN_PASSWORD = "dlgusdn";
 
-      if (VALID_PASSWORDS.includes(input)) {
-        overlay.style.display = 'none';
-        mainContent.style.display = 'block';
-      } else {
-        errorMsg.style.display = 'block';
+    let currentUser = "";
+    let currentPostSort = 'recent';
+    let currentSearchTag = '';
+    let rawPostsData = {};
+    let selectedFiles = [];
+    let activeReplyTarget = {};
+
+    function checkAdminAuth() {
+      const inputPw = prompt("관리자 권한을 확인하기 위해 비밀번호를 입력해주세요:");
+      return inputPw === ADMIN_PASSWORD;
+    }
+
+    function login() {
+      const nameInput = document.getElementById('username-input').value.trim();
+      if (!nameInput) {
+        alert('이름을 입력해주세요!');
+        return;
+      }
+      currentUser = nameInput;
+      document.getElementById('login-overlay').style.display = 'none';
+      document.getElementById('main-content').style.display = 'block';
+      updateUserBadge();
+      loadPosts();
+    }
+
+    function updateUserBadge() {
+      document.getElementById('user-badge-text').innerText = `👤 ${currentUser}님`;
+    }
+
+    function changeNickname() {
+      const newName = prompt("새로운 닉네임을 입력하세요:", currentUser);
+      if (newName && newName.trim() !== "" && newName.trim() !== currentUser) {
+        currentUser = newName.trim();
+        updateUserBadge();
+        alert(`닉네임이 '${currentUser}'(으)로 변경되었습니다.`);
       }
     }
 
-    document.getElementById('password-input').addEventListener('keypress', function (e) {
-      if (e.key === 'Enter') {
-        checkPassword();
+    function getFormattedDate() {
+      const now = new Date();
+      return `${now.getMonth() + 1}월 ${now.getDate()}일 ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    }
+
+    /* 게시물 및 이미지 압축 업로드 */
+    function handleFileSelect(event) {
+      const files = Array.from(event.target.files);
+      selectedFiles = selectedFiles.concat(files);
+      renderFilePreviews();
+      event.target.value = '';
+    }
+
+    function removeSelectedFile(index) {
+      selectedFiles.splice(index, 1);
+      renderFilePreviews();
+    }
+
+    function renderFilePreviews() {
+      const container = document.getElementById('media-preview-container');
+      container.innerHTML = '';
+
+      selectedFiles.forEach((file, index) => {
+        const previewItem = document.createElement('div');
+        previewItem.className = 'preview-item';
+        const fileURL = URL.createObjectURL(file);
+        const isImage = file.type.startsWith('image');
+
+        previewItem.innerHTML = isImage 
+          ? `<img src="${fileURL}"><button class="preview-remove-btn" onclick="removeSelectedFile(${index})">✕</button>`
+          : `<video src="${fileURL}"></video><button class="preview-remove-btn" onclick="removeSelectedFile(${index})">✕</button>`;
+        container.appendChild(previewItem);
+      });
+    }
+
+    async function compressImageFile(file) {
+      if (!file.type.startsWith('image')) return file;
+      const options = { maxSizeMB: 0.3, maxWidthOrHeight: 1024, useWebWorker: true };
+      try {
+        if (window.imageCompression) {
+          return await window.imageCompression(file, options);
+        }
+        return file;
+      } catch (e) {
+        return file;
       }
-    });
+    }
 
-    // === 댓글 저장/불러오기 기능 ===
-    window.onload = function() {
-      loadComments();
-    };
-
-    function addComment() {
-      const nameInput = document.getElementById('author-name');
-      const textInput = document.getElementById('comment-text');
-      
-      const author = nameInput.value.trim();
-      const text = textInput.value.trim();
-
-      if (!author || !text) {
-        alert('이름과 한마디 내용을 모두 입력해주세요!');
+    async function uploadPost() {
+      const caption = document.getElementById('post-caption-input').value.trim();
+      if (selectedFiles.length === 0 && !caption) {
+        alert('사진/동영상을 선택하거나 글을 입력해주세요!');
         return;
       }
 
-      const newComment = {
-        author: author,
-        text: text,
-        date: new Date().toLocaleDateString('ko-KR', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
-      };
+      const submitBtn = document.getElementById('post-submit-btn');
+      submitBtn.innerText = '업로드 중...';
+      submitBtn.disabled = true;
 
-      let comments = JSON.parse(localStorage.getItem('class_comments')) || [];
-      comments.unshift(newComment);
+      try {
+        const mediaPromises = selectedFiles.map(async (file) => {
+          let processedFile = file;
+          if (file.type.startsWith('image')) {
+            processedFile = await compressImageFile(file);
+          }
+          return new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onload = (e) => resolve({
+              url: e.target.result,
+              type: file.type.startsWith('image') ? 'image' : 'video'
+            });
+            reader.readAsDataURL(processedFile);
+          });
+        });
 
-      localStorage.setItem('class_comments', JSON.stringify(comments));
-      renderComments(comments);
+        const mediaList = await Promise.all(mediaPromises);
 
-      nameInput.value = '';
-      textInput.value = '';
-    }
+        await db.ref('posts').push({
+          author: currentUser,
+          caption: caption,
+          media: mediaList,
+          date: getFormattedDate(),
+          timestamp: firebase.database.ServerValue.TIMESTAMP,
+          likes: {}
+        });
 
-    function loadComments() {
-      let comments = JSON.parse(localStorage.getItem('class_comments'));
-      if (comments && comments.length > 0) {
-        renderComments(comments);
+        selectedFiles = [];
+        document.getElementById('post-caption-input').value = '';
+        renderFilePreviews();
+      } catch(err) {
+        alert('업로드 중 오류가 발생했습니다.');
+      } finally {
+        submitBtn.innerText = '게시';
+        submitBtn.disabled = false;
       }
     }
 
-    function renderComments(comments) {
-      const listContainer = document.getElementById('comment-list');
-      
-      let html = ''; // 기본 메시지 없이 깨끗한 상태로 시작
+    function setPostSort(sortType) {
+      currentPostSort = sortType;
+      document.getElementById('sort-recent').classList.toggle('active', sortType === 'recent');
+      document.getElementById('sort-popular').classList.toggle('active', sortType === 'popular');
+      document.getElementById('sort-oldest').classList.toggle('active', sortType === 'oldest');
+      renderPosts();
+    }
 
-      comments.forEach(c => {
-        html += `
-          <div class="comment-item">
-            <div class="comment-header">
-              <span class="comment-author">${escapeHtml(c.author)}</span>
-              <span class="comment-date">${c.date}</span>
-            </div>
-            <div class="comment-text">${escapeHtml(c.text)}</div>
-          </div>
-        `;
+    function filterPostsByTag(tag) {
+      currentSearchTag = tag ? tag.replace('#', '').trim().toLowerCase() : document.getElementById('hashtag-search-input').value.trim().replace('#', '').toLowerCase();
+      document.getElementById('hashtag-search-input').value = currentSearchTag;
+      renderPosts();
+    }
+
+    function resetHashtagFilter() {
+      currentSearchTag = '';
+      document.getElementById('hashtag-search-input').value = '';
+      renderPosts();
+    }
+
+    function formatHashtags(text) {
+      return escapeHtml(text).replace(/#([가-힣a-zA-Z0-9_]+)/g, (match, tagName) => `<span class="hashtag-link" onclick="filterPostsByTag('${tagName}')">#${tagName}</span>`);
+    }
+
+    function loadPosts() {
+      db.ref('posts').on('value', (snapshot) => {
+        rawPostsData = snapshot.val() || {};
+        renderPosts();
+      });
+    }
+
+    function renderPosts() {
+      const feed = document.getElementById('feed-container');
+      feed.innerHTML = '';
+      let postKeys = Object.keys(rawPostsData);
+
+      if (postKeys.length === 0) {
+        feed.innerHTML = '<div style="text-align:center; color:#8e8e8e; padding:30px 0;">게시물이 없습니다. 첫 소식을 남겨보세요!</div>';
+        return;
+      }
+
+      if (currentSearchTag !== '') {
+        postKeys = postKeys.filter(key => (rawPostsData[key].caption || '').toLowerCase().includes(currentSearchTag));
+        if (postKeys.length === 0) {
+          feed.innerHTML = `<div style="text-align:center; color:#8e8e8e; padding:30px 0;">'#${escapeHtml(currentSearchTag)}' 검색 결과가 없습니다.</div>`;
+          return;
+        }
+      }
+
+      postKeys.sort((a, b) => {
+        const postA = rawPostsData[a], postB = rawPostsData[b];
+        const timeA = postA.timestamp || 0, timeB = postB.timestamp || 0;
+        const likesA = postA.likes ? Object.keys(postA.likes).length : 0;
+        const likesB = postB.likes ? Object.keys(postB.likes).length : 0;
+
+        if (currentPostSort === 'popular') return likesB !== likesA ? likesB - likesA : timeB - timeA;
+        return currentPostSort === 'oldest' ? timeA - timeB : timeB - timeA;
       });
 
-      listContainer.innerHTML = html;
+      postKeys.forEach((postId) => {
+        const post = rawPostsData[postId];
+        const media = post.media || [];
+        const likesCount = post.likes ? Object.keys(post.likes).length : 0;
+        const isLiked = post.likes && post.likes[currentUser];
+
+        const postCard = document.createElement('div');
+        postCard.className = 'post-card';
+
+        let mediaHtml = '';
+        if (media.length > 0) {
+          let mediaItems = media.map((item, idx) => `
+            <div class="media-item ${idx === 0 ? 'active' : ''}" id="media-${postId}-${idx}">
+              ${item.type === 'image' 
+                ? `<img src="${item.url}" style="width:100%; height:100%; object-fit:contain;">`
+                : `<video src="${item.url}" controls style="width:100%; height:100%; object-fit:contain;"></video>`}
+              <a href="${item.url}" download="download_${postId}_${idx + 1}" class="download-btn">💾 다운로드</a>
+            </div>
+          `).join('');
+
+          mediaHtml = `
+            <div class="media-slider">
+              ${mediaItems}
+              ${media.length > 1 ? `
+                <button class="slide-btn prev" onclick="moveSlide('${postId}', -1, ${media.length})">❮</button>
+                <button class="slide-btn next" onclick="moveSlide('${postId}', 1, ${media.length})">❯</button>
+                <div class="slide-counter" id="counter-${postId}">1 / ${media.length}</div>
+              ` : ''}
+            </div>`;
+        }
+
+        let commentsHtml = '';
+        if (post.comments) {
+          Object.keys(post.comments).forEach((cId) => {
+            const comment = post.comments[cId];
+            const cLikesCount = comment.likes ? Object.keys(comment.likes).length : 0;
+            const isCLiked = comment.likes && comment.likes[currentUser];
+
+            let repliesHtml = '';
+            if (comment.replies) {
+              Object.keys(comment.replies).forEach((rId) => {
+                const reply = comment.replies[rId];
+                repliesHtml += `
+                  <div style="margin-bottom:4px; display:flex; justify-content:space-between;">
+                    <div><span class="comment-author">${escapeHtml(reply.author)}</span><span>${escapeHtml(reply.text)}</span></div>
+                    <button class="action-btn del-btn" onclick="deleteReply('${postId}', '${cId}', '${rId}', '${escapeHtml(reply.author)}')">삭제</button>
+                  </div>`;
+              });
+            }
+
+            commentsHtml += `
+              <div class="comment-item">
+                <div class="comment-main">
+                  <div><span class="comment-author">${escapeHtml(comment.author)}</span><span>${escapeHtml(comment.text)}</span></div>
+                  <div>
+                    <button class="action-btn ${isCLiked ? 'liked' : ''}" onclick="toggleCommentLike('${postId}', '${cId}')">❤️ ${cLikesCount}</button>
+                    <button class="action-btn" onclick="setReplyTarget('${postId}', '${cId}', '${escapeHtml(comment.author)}')">답글</button>
+                    <button class="action-btn del-btn" onclick="deleteComment('${postId}', '${cId}', '${escapeHtml(comment.author)}')">삭제</button>
+                  </div>
+                </div>
+                ${repliesHtml ? `<div class="replies-list">${repliesHtml}</div>` : ''}
+              </div>`;
+          });
+        }
+
+        const isMyPost = post.author === currentUser;
+        postCard.innerHTML = `
+          <div class="post-header">
+            <span class="post-author">👤 ${escapeHtml(post.author)}</span>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span class="post-time">${post.date}</span>
+              ${isMyPost ? `<button style="background:none; border:none; color:#0095f6; font-size:0.75rem; cursor:pointer;" onclick="editPost('${postId}', '${escapeHtml(post.caption || '')}')">수정</button>` : ''}
+              <button style="background:none; border:none; color:#ff6b6b; font-size:0.75rem; cursor:pointer;" onclick="deletePost('${postId}', '${escapeHtml(post.author)}')">${isMyPost ? '삭제' : '관리자 삭제'}</button>
+            </div>
+          </div>
+          ${mediaHtml}
+          ${post.caption ? `<div class="post-caption"><strong>${escapeHtml(post.author)}</strong> ${formatHashtags(post.caption)}</div>` : ''}
+          <div class="post-footer">
+            <div class="post-actions">
+              <button class="like-btn" onclick="togglePostLike('${postId}')">${isLiked ? '❤️' : '🤍'}</button>
+              <span class="like-count">좋아요 ${likesCount}개</span>
+            </div>
+          </div>
+          <div class="comments-section">
+            <div id="comments-list-${postId}">${commentsHtml}</div>
+            <div class="comment-input-box">
+              <input type="text" id="comment-input-${postId}" placeholder="댓글 달기..." onkeyup="if(event.keyCode===13) addComment('${postId}')">
+              <button onclick="addComment('${postId}')">게시</button>
+            </div>
+            <div id="reply-indicator-${postId}" style="font-size:0.72rem; color:#0095f6; margin-top:4px;"></div>
+          </div>`;
+        feed.appendChild(postCard);
+      });
+    }
+
+    function editPost(postId, oldCaption) {
+      db.ref(`posts/${postId}`).once('value', (snap) => {
+        const post = snap.val();
+        if (post && post.author === currentUser) {
+          const newCaption = prompt("게시물 문구를 수정하세요:", oldCaption);
+          if (newCaption !== null) db.ref(`posts/${postId}`).update({ caption: newCaption.trim() });
+        }
+      });
+    }
+
+    const slideIndexes = {};
+    function moveSlide(postId, dir, total) {
+      if (!slideIndexes[postId]) slideIndexes[postId] = 0;
+      document.getElementById(`media-${postId}-${slideIndexes[postId]}`).classList.remove('active');
+      slideIndexes[postId] = (slideIndexes[postId] + dir + total) % total;
+      document.getElementById(`media-${postId}-${slideIndexes[postId]}`).classList.add('active');
+      document.getElementById(`counter-${postId}`).innerText = `${slideIndexes[postId] + 1} / ${total}`;
+    }
+
+    function togglePostLike(postId) {
+      const likeRef = db.ref(`posts/${postId}/likes/${currentUser}`);
+      likeRef.once('value', (snap) => snap.exists() ? likeRef.remove() : likeRef.set(true));
+    }
+
+    function setReplyTarget(postId, commentId, authorName) {
+      activeReplyTarget[postId] = commentId;
+      const ind = document.getElementById(`reply-indicator-${postId}`);
+      ind.innerText = `@${authorName} 님에게 답글 작성 중 (취소: 클릭)`;
+      ind.onclick = () => { delete activeReplyTarget[postId]; ind.innerText = ''; };
+      document.getElementById(`comment-input-${postId}`).focus();
+    }
+
+    function addComment(postId) {
+      const input = document.getElementById(`comment-input-${postId}`);
+      const text = input.value.trim();
+      if (!text) return;
+      const targetCommentId = activeReplyTarget[postId];
+
+      if (targetCommentId) {
+        db.ref(`posts/${postId}/comments/${targetCommentId}/replies`).push({ author: currentUser, text: text, timestamp: firebase.database.ServerValue.TIMESTAMP }).then(() => {
+          input.value = ''; delete activeReplyTarget[postId]; document.getElementById(`reply-indicator-${postId}`).innerText = '';
+        });
+      } else {
+        db.ref(`posts/${postId}/comments`).push({ author: currentUser, text: text, timestamp: firebase.database.ServerValue.TIMESTAMP, likes: {} }).then(() => { input.value = ''; });
+      }
+    }
+
+    function toggleCommentLike(postId, commentId) {
+      const likeRef = db.ref(`posts/${postId}/comments/${commentId}/likes/${currentUser}`);
+      likeRef.once('value', (snap) => snap.exists() ? likeRef.remove() : likeRef.set(true));
+    }
+
+    function deleteComment(postId, commentId, author) {
+      if ((author === currentUser || checkAdminAuth()) && confirm("이 댓글을 삭제하시겠습니까?")) {
+        db.ref(`posts/${postId}/comments/${commentId}`).remove();
+      }
+    }
+
+    function deleteReply(postId, commentId, replyId, author) {
+      if ((author === currentUser || checkAdminAuth()) && confirm("이 답글을 삭제하시겠습니까?")) {
+        db.ref(`posts/${postId}/comments/${commentId}/replies/${replyId}`).remove();
+      }
+    }
+
+    function deletePost(postId, author) {
+      if ((author === currentUser || checkAdminAuth()) && confirm("게시물을 삭제하시겠습니까?")) {
+        db.ref(`posts/${postId}`).remove();
+      }
     }
 
     function escapeHtml(text) {
-      return text
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#039;");
+      if (!text) return '';
+      return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
     }
+
+    // 전역 스코프 연결
+    window.login = login;
+    window.changeNickname = changeNickname;
+    window.handleFileSelect = handleFileSelect;
+    window.removeSelectedFile = removeSelectedFile;
+    window.uploadPost = uploadPost;
+    window.setPostSort = setPostSort;
+    window.filterPostsByTag = filterPostsByTag;
+    window.resetHashtagFilter = resetHashtagFilter;
+    window.editPost = editPost;
+    window.deletePost = deletePost;
+    window.moveSlide = moveSlide;
+    window.togglePostLike = togglePostLike;
+    window.setReplyTarget = setReplyTarget;
+    window.addComment = addComment;
+    window.toggleCommentLike = toggleCommentLike;
+    window.deleteComment = deleteComment;
+    window.deleteReply = deleteReply;
   </script>
 </body>
 </html>
